@@ -1,45 +1,41 @@
-"""Santa's Late Delivery Excuse.
+"""Santa arrives at the door, parcel in hand, with his excuse ready.
 
-A rooftop logistics mishap, compressed into a single apologetic line.
-The joke leans on mundane parking trouble colliding with North Pole
-transport, then lands on an argument Santa was never going to win.
+The whole entry is the single sentence below; this module simply checks
+that it still reads like something Santa would say and writes it out
+exactly as the contest expects.
 """
 
 import os
+from pathlib import Path
 
-ROOFTOP_APOLOGY = (
-    "Sorry I'm late — your neighbor's roof had no chimney, so I had to "
-    "parallel-park eight reindeer and argue with a very confident garden gnome."
+DOORSTEP_EXCUSE = (
+    "Sorry I'm late — the elves unionized at midnight, so I had to "
+    "gift-wrap your present myself and I still have tape stuck to my beard."
 )
 
 
-def check_reindeer_manifest(text):
-    """Sanity-check the apology before it leaves the sleigh."""
-    if "\n" in text.strip():
-        raise SystemExit("santa entry must stay on one line")
-    if not 100 <= len(text) <= 160:
-        raise SystemExit(f"santa entry length {len(text)} outside 100-160")
-    for required in ("reindeer", "garden gnome"):
-        if required not in text:
-            raise SystemExit(f"santa entry is missing {required!r}")
-    # Distinctive guard: exactly one chimney was unavailable, and the
-    # apology must close with a full stop rather than trailing off.
-    if text.count("chimney") != 1 or not text.endswith("gnome."):
-        raise SystemExit("santa entry lost its chimney or its closing beat")
-    return text
+def inspect_the_excuse(text):
+    """Raise ValueError unless the excuse is fit to say at the door."""
+    if "\n" in text or "\r" in text:
+        raise ValueError("Santa gets one line at the door, not a speech")
+    if not 90 <= len(text) <= 145:
+        raise ValueError("excuse length drifted outside the comic sweet spot")
+    if not text.startswith("Sorry I'm late"):
+        raise ValueError("a late Santa apologises before he explains")
+    if "elves" not in text or "beard" not in text:
+        raise ValueError("the workshop and the beard both have to show up")
+    if not text.endswith("."):
+        raise ValueError("the excuse needs its full stop to land")
+    if "#" in text or "http" in text:
+        raise ValueError("no hashtags or links on a doorstep apology")
 
 
-def deliver_to_rooftop(text):
-    """Write the entry where the judge expects it, with a local fallback."""
-    payload = text + "\n"
-    try:
-        os.makedirs("/output", exist_ok=True)
-        with open("/output/entry.txt", "w", encoding="utf-8") as handle:
-            handle.write(payload)
-    except OSError:
-        with open("entry.txt", "w", encoding="utf-8") as fallback:
-            fallback.write(payload)
+def deliver():
+    inspect_the_excuse(DOORSTEP_EXCUSE)
+    destination = Path(os.environ.get("ENTRY_OUTPUT", "/output/entry.txt"))
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(DOORSTEP_EXCUSE, encoding="utf-8")
 
 
 if __name__ == "__main__":
-    deliver_to_rooftop(check_reindeer_manifest(ROOFTOP_APOLOGY))
+    deliver()
